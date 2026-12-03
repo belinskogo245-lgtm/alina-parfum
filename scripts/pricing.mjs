@@ -4,7 +4,7 @@ export const roundRub = x => Math.round(x);
 
 const fixedByVolume = new Map([
   [22, [900, 650]],
-  [25, [750, 500]],
+  [25, [800, 550]],
   [35, [850, 590]],
   [40, [1000, 700]],
   [58, [660, 540]],
