@@ -58,7 +58,6 @@ for (const r of src.items) {
     v: String(vol || '').replace(/\s+/g, ' ').trim() || (v ? v + ' мл' : ''),
     vb: volBucket(v),
     p: retail, // ₽ за флакон в розницу
-    w: price.wholesale, // ₽ за флакон оптом
     s: inStock(stock) ? 1 : 0,
     i: imgs.slice(0, 4),
     d: String(d || desc[id] || '').trim().slice(0, 600),
