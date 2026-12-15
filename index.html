@@ -193,7 +193,7 @@ form input:focus,form select:focus,form textarea:focus{border-color:var(--rose-d
     <h1>Магия ароматов <em>от Алины</em></h1>
     <p>Селективная, нишевая и арабская парфюмерия. Берите один флакон для себя или несколько — в подарок.</p>
     <a class="btn" href="#catalog">Смотреть каталог</a>
-    <div class="perks"><div><b id="pCount">2 000+</b>ароматов</div><div><b>Розница</b>от 1 шт.</div><div><b>Опт</b>от 12 000 ₽</div></div>
+    <div class="perks"><div><b id="pCount">2 000+</b>ароматов</div><div><b>Розница</b>от 1 шт.</div></div>
   </div>
   <figure class="hero-art">
     <img src="assets/alina-illustration.jpg" width="739" height="1600" alt="Девушка с розовым флаконом духов">
@@ -203,7 +203,7 @@ form input:focus,form select:focus,form textarea:focus{border-color:var(--rose-d
 <main class="wrap" id="catalog">
   <h2 class="sec-title">Каталог</h2>
   <p class="sec-sub">Только то, что есть у поставщика. Наличие обновляется каждый час.</p>
-  <div class="chips" id="priceMode"></div><div class="chips" id="chips"></div>
+  <div class="chips" id="chips"></div>
   <div class="tools">
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Название или бренд" autocomplete="off" enterkeyhint="search"></label>
@@ -219,7 +219,7 @@ form input:focus,form select:focus,form textarea:focus{border-color:var(--rose-d
 
   <div class="about">
     <div><b>Один флакон — тоже заказ</b><span>Без минимальной суммы: выбирайте столько, сколько нужно.</span></div>
-    <div><b>Розничная скидка 3%</b><span>При заказе от 5 000 ₽. Оптовые заказы — от 12 000 ₽.</span></div>
+    <div><b>Розничная скидка 3%</b><span>При заказе от 5 000 ₽.</span></div>
     <div><b>Доставка по России</b><span>СДЭК, Почта России, Ozon, 5Post. <a href="#" data-act="delivery">Подробнее об условиях доставки</a></span></div>
   </div>
 </main>
@@ -241,17 +241,17 @@ form input:focus,form select:focus,form textarea:focus{border-color:var(--rose-d
 (function(){
 'use strict';
 /* ===== Цены: прогрессивная наценка (зеркало scripts/pricing.mjs) ===== */
-var WHOLESALE_MIN=12000, RETAIL_DISCOUNT_AT=5000;
+var RETAIL_DISCOUNT_AT=5000;
 function ceil10(x){return Math.ceil(Math.round(x*100)/100/10)*10;}
-function unitPrice(x){return S.mode==='wholesale'?(x.w||x.p):x.p;}
+function unitPrice(x){return x.p;}
 /* сумма по ценам витрины → итог с плавной скидкой за объём */
-function totals(sub){var disc=S.mode==='retail'&&sub>=RETAIL_DISCOUNT_AT?Math.round(sub*.03):0;return {sub:sub,total:sub-disc,disc:disc};}
+function totals(sub){var disc=sub>=RETAIL_DISCOUNT_AT?Math.round(sub*.03):0;return {sub:sub,total:sub-disc,disc:disc};}
 
 var ORDER_API_URL='https://script.google.com/macros/s/AKfycbycIlexPgRoDVWhSVxyL0EHDoDo5VKB75uz74iHePylCK6SK2xwhmlJqnQpLaoUF40OhQ/exec'; // backend магазина Алины; не содержит секретов
 var TEST_MODE=false; // приём заказов через Google Apps Script; подтверждение доставки требует проверки у Алины
 var PAGE=24;
 var D={items:[],byId:{},cats:[],vols:[]};
-var S={cat:'',q:'',vol:'',stock:true,mode:load('ap_mode','retail'),sort:'',shown:PAGE,cart:load('ap_cart',{}),orders:load('ap_orders',[])};
+var S={cat:'',q:'',vol:'',stock:true,mode:'retail',sort:'',shown:PAGE,cart:load('ap_cart',{}),orders:load('ap_orders',[])};
 
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
@@ -301,7 +301,7 @@ function cardHtml(x){
     '<div class="body"><div class="cat">'+esc(x.c)+'</div><div class="nm" data-act="open" data-id="'+esc(x.id)+'">'+esc(x.n)+'</div>'+
     (x.v?'<div class="vol">'+esc(x.v)+'</div>':'')+'<div class="row"><span class="price">'+rub(unitPrice(x))+'</span>'+ctl+'</div></div></article>';
 }
-function render(){var pm=$('priceMode');if(pm)pm.innerHTML='<button class="chip'+(S.mode==='retail'?' on':'')+'" data-act="mode" data-v="retail">Розница</button><button class="chip'+(S.mode==='wholesale'?' on':'')+'" data-act="mode" data-v="wholesale">Опт от 12 000 ₽</button>';
+function render(){
   $('chips').innerHTML='<button class="chip'+(S.cat?'':' on')+'" data-act="cat" data-v="">Все</button>'+D.cats.map(function(c){return '<button class="chip'+(S.cat===c?' on':'')+'" data-act="cat" data-v="'+esc(c)+'">'+esc(c)+'</button>';}).join('');
   $('fStock').classList.toggle('on',S.stock);$('fStock').textContent=(S.stock?'✓ ':'')+'В наличии';
   var a=filtered();
@@ -350,10 +350,10 @@ function openCart(keep){
   var L=cartLines(),t=totals(cartSub());
   if(!L.length){sheet('cart','Корзина','<div class="empty">Корзина пуста.<br>Добавьте аромат из каталога.</div>','<button class="btn block" data-act="close">В каталог</button>');return;}
   var body=L.map(function(l){var x=l.x;return '<div class="ln">'+(x.i[0]?img(x.i[0],x.n):'<div class="ni"></div>')+'<div class="t"><b>'+esc(x.n)+'</b><span>'+esc(x.v||x.c)+' · '+rub(unitPrice(x))+'</span></div><div class="r"><div class="qmini"><button data-act="dec" data-id="'+esc(x.id)+'">−</button><b>'+l.q+'</b><button data-act="inc" data-id="'+esc(x.id)+'">+</button></div><b style="font-size:14px">'+rub(unitPrice(x)*l.q)+'</b></div></div>';}).join('')+sumHtml(t)+
-    (S.mode==='wholesale'&&t.sub<WHOLESALE_MIN?'<p class="note">Минимальный оптовый заказ — 12 000 ₽.</p>':'')+'<button class="btn light block" style="margin-top:10px" data-act="clearCart">Очистить корзину</button>';
-  sheet('cart','Корзина',body,'<button class="btn block" data-act="checkout"'+(S.mode==='wholesale'&&t.sub<WHOLESALE_MIN?' disabled':'')+'>Оформить заказ · '+rub(t.total)+'</button>');
+    '<button class="btn light block" style="margin-top:10px" data-act="clearCart">Очистить корзину</button>';
+  sheet('cart','Корзина',body,'<button class="btn block" data-act="checkout">Оформить заказ · '+rub(t.total)+'</button>');
 }
-function openCheckout(){if(S.mode==='wholesale'&&cartSub()<WHOLESALE_MIN)return toast('Оптовый заказ от 12 000 ₽');
+function openCheckout(){
   var t=totals(cartSub()),c=load('ap_contact',{});
   var body=(TEST_MODE?'<div class="test">Тестовый режим: заказ сохранится только на этом устройстве и никуда не отправится. Приём заказов включим после проверки.</div>':'')+
     '<form id="f" novalidate>'+
@@ -380,14 +380,14 @@ function testOrderDelivery(){
     if(btn){btn.disabled=false;btn.textContent='Отправить тест Алине';}
   });
 }
-function submitOrder(){if(S.mode==='wholesale'&&cartSub()<WHOLESALE_MIN)return toast('Оптовый заказ от 12 000 ₽');
+function submitOrder(){
   var f=$('f'),v={name:$('fn').value.trim(),phone:$('fp').value.trim(),dl:(f.querySelector('[name=dl]:checked')||{}).value,addr:$('fc').value.trim(),comment:$('fm').value.trim()};
   var ok=true;function chk(k,cond){$('e_'+k).style.display=cond?'none':'block';if(!cond)ok=false;}
   chk('name',v.name.length>=2);chk('phone',/^\D*(\d\D*){10,11}$/.test(v.phone));chk('addr',v.dl==='Самовывоз'||v.addr.length>=5);chk('agree',f.querySelector('[name=agree]').checked);
   if(!ok)return toast('Проверьте поля формы');
   save('ap_contact',{name:v.name,phone:v.phone,dl:v.dl,addr:v.addr});
   var L=cartLines(),t=totals(cartSub()),num='АП-'+Date.now().toString(36).slice(-6).toUpperCase();
-  var txt='Заказ '+num+' ('+(S.mode==='wholesale'?'опт':'розница')+')\n'+L.map(function(l,i){return (i+1)+'. '+l.x.n+(l.x.v?' ('+l.x.v+')':'')+' × '+l.q+' = '+rub(unitPrice(l.x)*l.q);}).join('\n')+
+  var txt='Заказ '+num+' (розница)\n'+L.map(function(l,i){return (i+1)+'. '+l.x.n+(l.x.v?' ('+l.x.v+')':'')+' × '+l.q+' = '+rub(unitPrice(l.x)*l.q);}).join('\n')+
     '\n\nТовары: '+rub(t.sub)+(t.disc>0?'\nСкидка 3% (розница): −'+rub(t.disc):'')+'\nИтого: '+rub(t.total)+' + доставка\n\n'+v.name+', '+v.phone+'\n'+v.dl+(v.dl==='Доставка'?': '+v.addr:'')+(v.comment?'\nКомментарий: '+v.comment:'');
   function finishOrder(){
   S.orders.unshift({num:num,date:new Date().toISOString(),total:t.total,txt:txt,test:TEST_MODE});save('ap_orders',S.orders.slice(0,30));
@@ -416,10 +416,10 @@ function openPolicy(){
 function openDelivery(){
   var body='<h3>Как получить заказ</h3>'+
     '<p><b>По России:</b> СДЭК, Почта России, Ozon или 5Post («Пятёрочка»). Службу и пункт выдачи согласуем перед отправкой.</p>'+
-    '<p><b>Красноярск:</b> местная доставка 200 ₽; бесплатно при заказе от 5 000 ₽ или при оптовом заказе.</p>'+
+    '<p><b>Красноярск:</b> местная доставка 200 ₽; бесплатно при заказе от 5 000 ₽.</p>'+
     '<p><b>Стоимость доставки по России:</b> рассчитывается отдельно после согласования города, адреса и способа получения.</p>'+
     '<h3>Оплата</h3><p>После подтверждения заказа Алиной: СБП (Т-Банк) или QR-код. Не переводите деньги до получения реквизитов от Алины.</p>'+
-    '<p><b>Опт:</b> минимальная сумма заказа 12 000 ₽. <b>Розница:</b> от одного товара, скидка 3% от 5 000 ₽.</p>'+
+    '<p><b>Розница:</b> от одного товара, скидка 3% от 5 000 ₽.</p>'+
     '<p>Вопросы: <a href="https://t.me/Alina1991111" target="_blank" rel="noopener">написать Алине в Telegram</a> или <a href="tel:+79509766407">позвонить</a>.</p>';
   sheet('delivery','Доставка и оплата',body,'<button class="btn block" data-act="close">Понятно</button>');
 }
@@ -506,7 +506,6 @@ var A={
   ownerVerifyCode:function(){ownerVerifyCode();},
   ownerPick:function(e,el){ownerPick(el);},
   delivery:function(e){e.preventDefault();openDelivery();},
-  mode:function(e,el){var m=el.getAttribute('data-v');if(m!=='retail'&&m!=='wholesale')return;S.mode=m;save('ap_mode',m);render();renderCart();if(sheetOpen==='product')closeSheet();},
   home:function(e){e.preventDefault();window.scrollTo(0,0);},
   focusSearch:function(){$('catalog').scrollIntoView();setTimeout(function(){$('q').focus();},300);},
   cat:function(e,el){S.cat=el.getAttribute('data-v');S.shown=PAGE;render();var t=$('catalog').getBoundingClientRect().top+window.scrollY-60;if(window.scrollY>t)window.scrollTo(0,t);},
